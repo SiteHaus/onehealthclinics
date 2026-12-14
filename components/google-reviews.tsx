@@ -25,31 +25,41 @@ const MOCK_DATA: PlaceData = {
   reviews: [
     {
       rating: 5,
-      text: { text: "Dr. Turner is amazing with my kids. Always patient, thorough, and explains everything clearly. We never feel rushed." },
+      text: {
+        text: "Dr. Turner is amazing with my kids. Always patient, thorough, and explains everything clearly. We never feel rushed.",
+      },
       authorAttribution: { displayName: "Sarah M." },
       relativePublishTimeDescription: "2 weeks ago",
     },
     {
       rating: 5,
-      text: { text: "Same-day appointment saved us a trip to urgent care. The staff was incredibly kind and the doctor was very knowledgeable." },
+      text: {
+        text: "Same-day appointment saved us a trip to urgent care. The staff was incredibly kind and the doctor was very knowledgeable.",
+      },
       authorAttribution: { displayName: "James R." },
       relativePublishTimeDescription: "1 month ago",
     },
     {
       rating: 5,
-      text: { text: "Best primary care clinic in Southern Utah. They actually take the time to listen. We've been coming here for years and won't go anywhere else." },
+      text: {
+        text: "Best primary care clinic in Southern Utah. They actually take the time to listen. We've been coming here for years and won't go anywhere else.",
+      },
       authorAttribution: { displayName: "Lisa K." },
       relativePublishTimeDescription: "3 weeks ago",
     },
     {
       rating: 5,
-      text: { text: "Switched to OneHealth after our last doctor retired and couldn't be happier. Friendly front desk, short wait times, great care." },
+      text: {
+        text: "Switched to OneHealth after our last doctor retired and couldn't be happier. Friendly front desk, short wait times, great care.",
+      },
       authorAttribution: { displayName: "Tom W." },
       relativePublishTimeDescription: "2 months ago",
     },
     {
       rating: 5,
-      text: { text: "They fit my daughter in for a sports physical on short notice before her soccer season. Super grateful for the flexibility." },
+      text: {
+        text: "They fit my daughter in for a sports physical on short notice before her soccer season. Super grateful for the flexibility.",
+      },
       authorAttribution: { displayName: "Rachel N." },
       relativePublishTimeDescription: "1 month ago",
     },
@@ -73,7 +83,7 @@ async function fetchReviews(): Promise<PlaceData | null> {
           "X-Goog-FieldMask": "reviews,rating,userRatingCount",
         },
         next: { revalidate: 86400 },
-      }
+      },
     );
     if (!res.ok) return isDev ? MOCK_DATA : null;
     return res.json();
@@ -105,12 +115,18 @@ interface GoogleReviewsProps {
 export default async function GoogleReviews({ count = 5 }: GoogleReviewsProps) {
   console.log("[GoogleReviews] rendering, NODE_ENV:", process.env.NODE_ENV);
   const data = await fetchReviews();
-  console.log("[GoogleReviews] data:", data ? `${data.reviews?.length} reviews` : "null");
+  console.log(
+    "[GoogleReviews] data:",
+    data ? `${data.reviews?.length} reviews` : "null",
+  );
   if (!data?.reviews?.length) return null;
 
   const placeId = process.env.GOOGLE_PLACE_ID;
   const mapsUrl = `https://www.google.com/maps/place/?q=place_id:${placeId}`;
-  const reviews = data.reviews.filter((r) => r.text?.text).slice(0, count);
+  const reviews = data.reviews
+    .filter((r) => r.rating === 5 && r.text?.text)
+    .slice(0, count);
+  if (!reviews.length) return null;
 
   return (
     <section className="bg-hero-bg py-24 px-6">
@@ -147,7 +163,9 @@ export default async function GoogleReviews({ count = 5 }: GoogleReviewsProps) {
                 {review.authorAttribution.photoUri && (
                   <img
                     src={review.authorAttribution.photoUri}
-                    alt={review.authorAttribution.displayName ?? "Google Reviewer"}
+                    alt={
+                      review.authorAttribution.displayName ?? "Google Reviewer"
+                    }
                     className="w-10 h-10 rounded-full"
                     referrerPolicy="no-referrer"
                   />
